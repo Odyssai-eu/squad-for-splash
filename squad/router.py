@@ -20,6 +20,17 @@ RELAY_ATTEMPTS = 2
 NO_NODE_MESSAGE = "no Splash node is ready"
 
 
+class Server(ThreadingHTTPServer):
+    """The HTTP server of Squad.
+
+    `socketserver` lets 5 connections wait to be accepted and macOS drops the rest, so a burst of clients
+    lost some before they reached the queue. 128 is the most macOS allows (`kern.ipc.somaxconn`).
+    """
+
+    request_queue_size = 128
+    daemon_threads = True
+
+
 @dataclass
 class RouterConfig:
     """What the router needs to know about its nodes."""
@@ -266,8 +277,7 @@ class _Handler(BaseHTTPRequestHandler):
 def make_server(cfg: RouterConfig) -> tuple[ThreadingHTTPServer, Pool, Callable[[], None]]:
     """Build the server, the pool and the poller. Starts nothing."""
     pool = Pool(cfg.nodes, affinity_ttl_s=cfg.affinity_ttl_s, when_down=cfg.when_down)
-    server = ThreadingHTTPServer((cfg.host, cfg.port), _Handler)
-    server.daemon_threads = True
+    server = Server((cfg.host, cfg.port), _Handler)
     server.cfg = cfg
     server.pool = pool
 

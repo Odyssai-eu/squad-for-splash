@@ -6,6 +6,8 @@ public struct SettingsPanel: Sendable, Equatable {
     public var launchAtLogin: LoginItemStatus
     /// `error` ou `wait`, tel que le moteur le rend.
     public var whenDown: String
+    /// Nil quand le réglage n'a pas de sens ici (replica, pas de recette).
+    public var batch: BatchSetting?
     public var lastError: String?
     /// Le serveur ne répond pas à la dernière lecture.
     public var isUnreachable: Bool
@@ -13,11 +15,13 @@ public struct SettingsPanel: Sendable, Equatable {
     public init(
         launchAtLogin: LoginItemStatus = .disabled,
         whenDown: String = "error",
+        batch: BatchSetting? = nil,
         lastError: String? = nil,
         isUnreachable: Bool = false
     ) {
         self.launchAtLogin = launchAtLogin
         self.whenDown = whenDown
+        self.batch = batch
         self.lastError = lastError
         self.isUnreachable = isUnreachable
     }
@@ -32,6 +36,9 @@ struct SettingsSection: View {
     let onLanguage: (Language) -> Void
     let onLaunchAtLogin: (Bool) -> Void
     let onWhenDown: (String) -> Void
+    /// Une commande vers le moteur est en cours : le niveau de batch attend.
+    let busy: Bool
+    let onBatchLevel: (Int) -> Void
     let licensesAvailable: Bool
     let onOpenLicenses: () -> Void
     let onOpenSource: () -> Void
@@ -41,6 +48,9 @@ struct SettingsSection: View {
             languageRow
             launchRow
             whenDownRow
+            if let batch = panel.batch {
+                batchRow(batch)
+            }
             if let error = panel.lastError, !error.isEmpty {
                 Text(error)
                     .font(.caption)
@@ -112,6 +122,35 @@ struct SettingsSection: View {
             .pickerStyle(.menu)
             .controlSize(.small)
             .fixedSize()
+        }
+    }
+
+    /// Niveau de batch continu, et ce que Splash fait vraiment tourner quand la mémoire en permet moins.
+    private func batchRow(_ batch: BatchSetting) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Text(Copy.batchTitle)
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Picker(Copy.batchTitle, selection: Binding(get: { batch.level }, set: { onBatchLevel($0) })) {
+                    ForEach(Recipe.batchLevels, id: \.self) { level in
+                        Text(Copy.batchLevel(level)).tag(level)
+                    }
+                    if !Recipe.batchLevels.contains(batch.level) {
+                        Text(String(batch.level)).tag(batch.level)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .controlSize(.small)
+                .fixedSize()
+                .disabled(busy)
+            }
+            Text(batch.isLimited ? Copy.batchLimited(batch.running ?? 1) : Copy.batchHelp)
+                .font(.caption)
+                .foregroundStyle(batch.isLimited ? Color.orange : Color.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

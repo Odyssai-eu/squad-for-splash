@@ -199,6 +199,15 @@ final class EngineHost {
         sendConfig(changes)
     }
 
+    /// Change le niveau de batch continu dans la recette en service ; le master la renvoie à ses replicas.
+    func saveBatchLevel(_ level: Int) {
+        guard let recipe = dashboardModel?.dashboard.state?.recipe, recipe.batchLevel != level else {
+            return
+        }
+        let changed = recipe.withBatchLevel(level)
+        saveRecipe(model: changed.model, serve: changed.serve)
+    }
+
     /// Enregistre le rôle et le nom de la grappe. Quand le moteur annonce un redémarrage nécessaire,
     /// il est fait ici même et l'app le dit.
     func saveCluster(role: String, cluster: String) {

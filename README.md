@@ -38,6 +38,10 @@ Homebrew); without one, its **Splash** tab installs the latest official release,
   the `splash serve` options (the recipe). Clients use `http://<master>:8800/v1` (the menu copies it).
 - **Replicas.** On the other Macs choose the role *replica* and the same cluster name. The master finds
   them by Bonjour, pushes its recipe, and routes to their Splash as soon as it is ready.
+- **Continuous batching.** In the **Settings** tab of the master choose how many requests each Mac runs at once,
+  1 (off) to 4. It writes `--max-concurrent-requests` in the recipe, so it applies to the whole cluster. When a Mac
+  lacks the memory for that many, Splash runs fewer and Squad says so: lower `--max-context` or, for a mixture of
+  experts read from the SSD, `--expert-memory`.
 - The first time, macOS asks the master for local network access: allow it. A replica only receives
   connections and is not asked.
 

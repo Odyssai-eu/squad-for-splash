@@ -21,7 +21,7 @@ struct DashboardContainer: View {
             notice: engine.notice,
             splash: splashPanel(engine.dashboardModel?.dashboard),
             cluster: clusterPanel(engine.dashboardModel?.dashboard),
-            settings: settingsPanel(engine.settings),
+            settings: settingsPanel(engine.settings, engine.dashboardModel?.dashboard),
             licensesAvailable: licensesURL != nil,
             language: language.choice,
             onLanguage: { language.setChoice($0) },
@@ -34,6 +34,7 @@ struct DashboardContainer: View {
             onWhenDown: { value in
                 Task { await engine.settings?.setWhenDown(value) }
             },
+            onBatchLevel: { engine.saveBatchLevel($0) },
             onLaunchAtLogin: { enabled in
                 engine.settings?.setLaunchAtLogin(enabled)
                 Task { await engine.settings?.refresh() }
@@ -83,13 +84,14 @@ struct DashboardContainer: View {
     }
 
     /// Valeurs de la section « Réglages », tant que le store existe.
-    private func settingsPanel(_ store: SettingsStore?) -> SettingsPanel? {
+    private func settingsPanel(_ store: SettingsStore?, _ dashboard: Dashboard?) -> SettingsPanel? {
         guard let store else {
             return nil
         }
         return SettingsPanel(
             launchAtLogin: store.launchAtLogin,
             whenDown: store.whenDown,
+            batch: dashboard?.state.flatMap(BatchSetting.init),
             lastError: store.lastError,
             isUnreachable: store.isUnreachable
         )

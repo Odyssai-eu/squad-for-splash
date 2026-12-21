@@ -10,13 +10,12 @@ import sys
 import threading
 import urllib.parse
 from dataclasses import asdict
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from . import __version__, config, node
 from .config import Config, ConfigError
 from .pool import Pool
-from .router import RouterConfig, _Handler, _error, _poll_node
+from .router import RouterConfig, Server, _Handler, _error, _poll_node
 from .splash import Recipe, SplashProcess, find_splash
 
 
@@ -46,8 +45,7 @@ class Engine:
         self._poll_thread: threading.Thread | None = None
         self._install_lock = threading.Lock()
         self._install = {"phase": "idle", "version": None, "root": None, "error": None}
-        self.server = ThreadingHTTPServer((host, cfg.port), EngineHandler)
-        self.server.daemon_threads = True
+        self.server = Server((host, cfg.port), EngineHandler)
         self.server.cfg = RouterConfig(nodes=[self.local_url], host=host, port=cfg.port,
                                        poll_interval_s=poll_interval_s, when_down=cfg.when_down)
         self.server.pool = self.pool

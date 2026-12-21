@@ -35,6 +35,7 @@ public struct DashboardWindowView: View {
     public var onSaveRecipe: (String, [String]) -> Void
     public var onSaveCluster: (String, String) -> Void
     public var onWhenDown: (String) -> Void
+    public var onBatchLevel: (Int) -> Void
     public var onLaunchAtLogin: (Bool) -> Void
     public var onOpenLicenses: () -> Void
     public var onOpenSource: () -> Void
@@ -63,6 +64,7 @@ public struct DashboardWindowView: View {
         onSaveRecipe: @escaping (String, [String]) -> Void = { _, _ in },
         onSaveCluster: @escaping (String, String) -> Void = { _, _ in },
         onWhenDown: @escaping (String) -> Void = { _ in },
+        onBatchLevel: @escaping (Int) -> Void = { _ in },
         onLaunchAtLogin: @escaping (Bool) -> Void = { _ in },
         onOpenLicenses: @escaping () -> Void = {},
         onOpenSource: @escaping () -> Void = {}
@@ -86,6 +88,7 @@ public struct DashboardWindowView: View {
         self.onSaveRecipe = onSaveRecipe
         self.onSaveCluster = onSaveCluster
         self.onWhenDown = onWhenDown
+        self.onBatchLevel = onBatchLevel
         self.onLaunchAtLogin = onLaunchAtLogin
         self.onOpenLicenses = onOpenLicenses
         self.onOpenSource = onOpenSource
@@ -329,6 +332,8 @@ public struct DashboardWindowView: View {
                     onLanguage: onLanguage,
                     onLaunchAtLogin: onLaunchAtLogin,
                     onWhenDown: onWhenDown,
+                    busy: busy,
+                    onBatchLevel: onBatchLevel,
                     licensesAvailable: licensesAvailable,
                     onOpenLicenses: onOpenLicenses,
                     onOpenSource: onOpenSource

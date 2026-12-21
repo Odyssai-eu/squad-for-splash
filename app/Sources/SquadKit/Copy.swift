@@ -205,6 +205,18 @@ public enum Copy {
     public static var whenDown: String { t("Si Splash est indisponible", "When Splash is unavailable") }
     public static var whenDownError: String { t("Afficher une erreur", "Report an error") }
     public static var whenDownWait: String { t("Attendre", "Wait") }
+    public static var batchTitle: String { t("Batch continu", "Continuous batching") }
+    public static func batchLevel(_ level: Int) -> String {
+        level == 1 ? t("1 (désactivé)", "1 (off)") : String(level)
+    }
+    public static var batchHelp: String {
+        t("Requêtes traitées en même temps par chaque Mac. Le modèle se recharge à chaque changement.",
+          "Requests each Mac runs at once. The model reloads on each change.")
+    }
+    public static func batchLimited(_ running: Int) -> String {
+        t("Un Mac au moins n'en fait tourner que \(running) : Splash n'a pas la mémoire pour plus. Réduisez --max-context ou --expert-memory dans la recette.",
+          "At least one Mac runs only \(running): Splash has no memory for more. Lower --max-context or --expert-memory in the recipe.")
+    }
     public static var notSet: String { t("Non défini", "Not set") }
     public static var launchAtLogin: String { t("Lancer au démarrage du Mac", "Open at login") }
     public static var loginNeedsApproval: String {
