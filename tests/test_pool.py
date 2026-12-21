@@ -45,10 +45,12 @@ def test_affinity_keeps_the_session_on_its_node():
 
     assert pool.acquire("s") == "http://a"
     assert pool.acquire(None) == "http://b"
+    assert pool.acquire(None) == "http://a"
+    pool.release("http://a", True, "s")  # the turn is over, A still runs another request
     pool.release("http://b", True)  # B is now the least loaded node
 
     assert pool.acquire("s") == "http://a"  # affinity wins over load
-    pool.release("http://a", True)
+    pool.release("http://a", True, "s")
     pool.release("http://a", True)
 
 
@@ -64,11 +66,11 @@ def test_full_node_sends_its_session_to_a_free_node():
     assert not thread.is_alive()
     assert got == ["http://b"]  # A is full: the session moves instead of waiting
 
-    pool.release("http://a", True)
-    pool.release("http://b", True)
+    pool.release("http://a", True, "s")
+    pool.release("http://b", True, "s")
 
     assert pool.acquire("s") == "http://b"  # the session is now bound to B
-    pool.release("http://b", True)
+    pool.release("http://b", True, "s")
 
 
 def test_session_waits_only_when_every_node_is_full():
@@ -303,3 +305,27 @@ def test_snapshot_reports_queue_and_inflight():
 def test_when_down_is_validated():
     with pytest.raises(ValueError):
         Pool(["http://a"], when_down="retry")
+
+
+def test_requests_that_begin_alike_and_run_together_are_spread():
+    pool = Pool(["http://a", "http://b", "http://c"])
+    for url in ("http://a", "http://b", "http://c"):
+        pool.set_ready(url, True, slots=4)
+    first = pool.acquire("same")
+    pool.release(first, True, "same")
+
+    together = [pool.acquire("same") for _ in range(3)]
+    assert sorted(together) == ["http://a", "http://b", "http://c"]
+
+
+def test_the_next_turn_goes_back_to_its_node_once_the_previous_one_is_over():
+    pool = Pool(["http://a", "http://b"])
+    for url in ("http://a", "http://b"):
+        pool.set_ready(url, True, slots=4)
+    other = pool.acquire("other")
+    held = pool.acquire("chat")
+    assert (other, held) == ("http://a", "http://b")
+    pool.release(other, True, "other")
+    pool.release(held, True, "chat")
+    # Both are idle: without affinity the tie would go to http://a.
+    assert pool.acquire("chat") == "http://b"

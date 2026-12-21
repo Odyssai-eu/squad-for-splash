@@ -45,8 +45,8 @@ class Pool:
     """Several Splash nodes seen as one server.
 
     `acquire` blocks until a node is granted, with `inflight` already counted; the caller
-    must call `release`. Affinity keeps a session on its node for `affinity_ttl_s` after
-    its last grant. `when_down` is "error" (refuse at once) or "wait" (stay queued).
+    must call `release` with the same session. Affinity keeps a session on its node for
+    `affinity_ttl_s` after its last grant. `when_down` is "error" (refuse at once) or "wait" (stay queued).
 
     Nodes are discovered at runtime: `add` puts a URL in the pool (not ready until
     `set_ready`), `remove` takes it out again.
@@ -69,6 +69,9 @@ class Pool:
         self._nodes: dict[str, _Node] = {url: _Node(url) for url in urls}
         # session -> (url, expires_at), oldest use first.
         self._affinity: OrderedDict[str, tuple[str, float]] = OrderedDict()
+        # session -> requests in progress. A turn never overlaps the one before it, so a second
+        # request with the same key while one runs is another conversation, not its next turn.
+        self._running: dict[str, int] = {}
         self._queue: deque[_Waiter] = deque()
 
     # --- public ---------------------------------------------------------------------------------
@@ -83,9 +86,13 @@ class Pool:
                 self._cond.wait()
             return waiter.url
 
-    def release(self, url: str, ok: bool) -> None:
-        """End a request held on `url`; `ok` counts a served request."""
+    def release(self, url: str, ok: bool, session: str | None = None) -> None:
+        """End a request of `session` held on `url`; `ok` counts a served request."""
         with self._cond:
+            if session in self._running:
+                self._running[session] -= 1
+                if self._running[session] <= 0:
+                    del self._running[session]
             node = self._nodes.get(url)
             if node is not None:
                 if node.inflight > 0:
@@ -199,12 +206,15 @@ class Pool:
     def _pick_locked(self, eligible: list[str], waiter: _Waiter) -> str | None:
         """Node for `waiter` among `eligible`, or None when it has to stay queued.
 
-        A session keeps its node while that node has a free slot; a full node never keeps a
-        session waiting, so the request falls back to the least loaded node with a free slot
-        and the session is re-bound to it. Only when no eligible node has a free slot does the
-        request stay queued.
+        A session keeps its node while that node has a free slot and no request of the session
+        is in progress. A full node never keeps a session waiting, and requests that begin
+        alike and run together are spread: the request goes to the least loaded node with a
+        free slot and the session is re-bound to it. Only when no eligible node has a free
+        slot does the request stay queued.
         """
-        held = self._affinity.get(waiter.session) if waiter.session is not None else None
+        held = None
+        if waiter.session is not None and waiter.session not in self._running:
+            held = self._affinity.get(waiter.session)
         if held is not None and held[0] in eligible:
             node = self._nodes[held[0]]
             if node.inflight < node.slots:
@@ -240,6 +250,7 @@ class Pool:
             self._nodes[target].inflight += 1
             waiter.resolve(target)
             if waiter.session is not None:
+                self._running[waiter.session] = self._running.get(waiter.session, 0) + 1
                 self._affinity[waiter.session] = (target, now + self._ttl)
                 self._affinity.move_to_end(waiter.session)
         self._queue = waiting

@@ -233,7 +233,7 @@ class _Handler(BaseHTTPRequestHandler):
             outcome, code = self._relay(url, path, raw)
             if outcome == "retry":
                 # nothing reached the client: try another node, this one is down
-                self.pool.release(url, False)
+                self.pool.release(url, False, session)
                 self.pool.set_ready(url, False)  # the poller will bring it back
                 tried.add(url)
                 if len(tried) >= RELAY_ATTEMPTS:
@@ -242,7 +242,7 @@ class _Handler(BaseHTTPRequestHandler):
                     return
                 continue
             ok = outcome == "done" and code is not None and 200 <= code < 300
-            self.pool.release(url, ok)
+            self.pool.release(url, ok, session)
             if outcome != "done":
                 self.close_connection = True
             return

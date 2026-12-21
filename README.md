@@ -40,8 +40,9 @@ Homebrew); without one, its **Splash** tab installs the latest official release,
   them by Bonjour, pushes its recipe, and routes to their Splash as soon as it is ready.
 - **Continuous batching.** In the **Settings** tab of the master choose how many requests each Mac runs at once,
   1 (off) to 4. It writes `--max-concurrent-requests` in the recipe, so it applies to the whole cluster. When a Mac
-  lacks the memory for that many, Splash runs fewer and Squad says so: lower `--max-context` or, for a mixture of
-  experts read from the SSD, `--expert-memory`.
+  lacks the memory for that many, Splash runs fewer: lower `--max-context` or, for a mixture of experts read from
+  the SSD, `--expert-memory`. Measure before raising it: on a 16 GB Mac whose memory did not hold the whole model,
+  four requests together took as long as one after the other, and 1 is the better level there.
 - The first time, macOS asks the master for local network access: allow it. A replica only receives
   connections and is not asked.
 
@@ -49,9 +50,9 @@ Homebrew); without one, its **Splash** tab installs the latest official release,
 
 - **Conversation**: a request carries its conversation in `session_id` (body) or the `X-Session-Id` header.
   Without either, Squad recognizes a conversation by its beginning, up to and including the first user
-  message: that part does not change from one turn to the next. Two conversations that begin exactly
-  alike share a node.
-- **A conversation keeps its node while that node has a free slot**, to reuse its cache. When its node is
+  message: that part does not change from one turn to the next. Requests that begin exactly alike and
+  run at the same time are separate conversations: they are spread over the Macs.
+- **The next turn of a conversation goes back to its node while that node has a free slot**, to reuse its cache. When its node is
   full, the request goes to the least loaded node with a free slot and the conversation moves there; it
   waits only when every node is full (a request queued behind one busy node gets no byte, and clients that
   time out and retry would pile up on it).

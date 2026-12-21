@@ -233,8 +233,7 @@ def test_slots_are_read_from_the_node(rig: Rig) -> None:
     lock = threading.Lock()
 
     def worker(_i: int) -> None:
-        # same body on purpose: one conversation, so both requests keep the
-        # affinity on A, which has 2 slots.
+        # B is down: both requests go to A, which has 2 slots.
         status, _, _ = _post(rig.url + "/v1/chat/completions")
         with lock:
             replies.append(status)
@@ -261,3 +260,24 @@ def test_status_page_and_json(rig: Rig) -> None:
     assert data["version"] == __version__
     assert data["queue"] == 0
     assert len(data["nodes"]) == 2
+
+
+def test_same_request_sent_together_goes_to_both_nodes(rig: Rig) -> None:
+    for node in (rig.a, rig.b):
+        node.slots = 4
+        node.delay_s = 0.3
+    rig.poll_once()
+    _run_parallel(2, lambda _i: _post(rig.url + "/v1/chat/completions"))
+    nodes = {n["url"]: n["served"] for n in rig.pool.snapshot()["nodes"]}
+    assert nodes == {rig.a.url: 1, rig.b.url: 1}
+
+
+def test_a_finished_turn_lets_the_next_one_find_its_node(rig: Rig) -> None:
+    chat = {"X-Session-Id": "chat"}
+    held = rig.pool.acquire("other")  # keeps node-a busy, so the conversation starts on node-b
+    assert held == rig.a.url
+    assert _post(rig.url + "/v1/chat/completions", headers=chat)[0] == 200
+    rig.pool.release(held, True, "other")
+    assert _post(rig.url + "/v1/chat/completions", headers=chat)[0] == 200
+    nodes = {n["url"]: n["served"] for n in rig.pool.snapshot()["nodes"]}
+    assert nodes[rig.b.url] == 2
