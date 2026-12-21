@@ -1,0 +1,13 @@
+Squad for Splash
+Copyright 2026 OdyssAI (odyssai.eu)
+
+Squad for Splash is distributed under the Apache License, Version 2.0. The full text is in the
+file LICENSE.
+
+Parts of the menu bar app, of the build and packaging scripts, and of the local network discovery and
+replica registry come from Odyssai-one, a separate project by the same author, who publishes them here
+under the Apache License, Version 2.0.
+
+Splash is a project of Inco (https://github.com/incoai/splash), distributed under the Apache License,
+Version 2.0. Squad for Splash does not include Splash: it uses a Splash installed separately. Squad for
+Splash is independent, not affiliated with or endorsed by Inco.
