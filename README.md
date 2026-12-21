@@ -6,6 +6,8 @@ Several Macs running [Splash](https://github.com/incoai/splash) answer as one Op
 
 Independent project, not affiliated with or endorsed by Inco. Splash is a project of Inco.
 
+<img src="assets/overview.png" width="800" alt="Squad for Splash, Overview tab: four Macs ready behind one address">
+
 ## What it does
 
 Squad for Splash is a menu bar app: on each Mac it runs a Splash installed separately, and one Mac, the
@@ -67,11 +69,6 @@ Homebrew); without one, its **Splash** tab installs the latest official release,
   names the `--allowed-host` option to add on the node.
 - Squad runs no model and reads no prompt beyond the conversation key; what a node serves is what its
   `splash serve` options say.
-
-## Related
-
-Squad is the standalone tool for people who run Splash on several Macs. Odyssai-one, a separate project,
-bundles its own multi-Mac mode; Squad does not depend on it.
 
 ## Develop
 
